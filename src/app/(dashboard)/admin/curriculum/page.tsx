@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Edit3, Loader2, Plus, RefreshCcw, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Download, Edit3, Loader2, Plus, RefreshCcw, Trash2, Upload } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -253,6 +253,52 @@ function AdminCurriculumContent() {
     }
   }
 
+  // Beda dari onDelete di ImportedCurriculumListView (arsip, bisa dibatalkan
+  // lewat status ARCHIVED) - ini beneran menghapus dari database, termasuk
+  // progres siswa (QuestAssignment/QuestAttempt/QuestAnswer) kalau ada.
+  // Backend menolak dulu dengan 400 kalau ada progres siswa yang belum
+  // dikonfirmasi force=true, jadi di sini alurnya dua tahap konfirmasi.
+  async function permanentlyDeleteImportedItem(type: "chapter" | "quest") {
+    const id = type === "chapter" ? selectedChapterId : selectedQuestId;
+    if (!id) return;
+    const ok = window.confirm(
+      type === "chapter"
+        ? "Hapus PERMANEN kurikulum ini beserta semua misi & soal di dalamnya? Tindakan ini TIDAK BISA dibatalkan."
+        : "Hapus PERMANEN misi ini beserta semua soal di dalamnya? Tindakan ini TIDAK BISA dibatalkan.",
+    );
+    if (!ok) return;
+
+    const basePath = type === "chapter" ? `/admin/curriculum/chapters/${id}/permanent` : `/admin/curriculum/quests/${id}/permanent`;
+    const successMessage = type === "chapter" ? "Kurikulum berhasil dihapus permanen." : "Misi berhasil dihapus permanen.";
+
+    async function runDelete(force: boolean) {
+      await apiFetch(`${basePath}${force ? "?force=true" : ""}`, { method: "DELETE" });
+      if (type === "chapter") setSelectedChapterId("");
+      if (type === "quest") setSelectedQuestId("");
+      await load();
+      setMessage(successMessage);
+    }
+
+    setSaving(true);
+    setMessage(null);
+    try {
+      await runDelete(false);
+    } catch (err) {
+      const isStudentProgressGuard = err instanceof ApiError && err.message.includes("progres siswa");
+      if (isStudentProgressGuard && window.confirm(`${(err as ApiError).message}\n\nTetap hapus permanen?`)) {
+        try {
+          await runDelete(true);
+        } catch (err2) {
+          setMessage(err2 instanceof ApiError ? err2.message : "Data gagal dihapus permanen.");
+        }
+      } else if (!isStudentProgressGuard) {
+        setMessage(err instanceof ApiError ? err.message : "Data gagal dihapus permanen.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function importCurriculum() {
     if (!selectedFile) {
       setMessage("Pilih file JSON kurikulum dulu.");
@@ -337,6 +383,7 @@ function AdminCurriculumContent() {
               setSaving(false);
             }
           }}
+          onDeletePermanent={permanentlyDeleteImportedItem}
           onOpenChapter={setSelectedChapterId}
           onSelectChapter={setSelectedChapterId}
           onSelectQuest={setSelectedQuestId}
@@ -517,6 +564,7 @@ function ImportedCurriculumListView(props: {
   loading: boolean;
   onAdd: (type: "chapter" | "quest") => void;
   onDelete: (type: "chapter" | "quest") => void;
+  onDeletePermanent: (type: "chapter" | "quest") => void;
   onOpenChapter: (id: string) => void;
   onSelectChapter: (id: string) => void;
   onSelectQuest: (id: string) => void;
@@ -531,9 +579,11 @@ function ImportedCurriculumListView(props: {
       <DataPanel
         addLabel="Add Kurikulum"
         canDelete={Boolean(props.selectedChapterId)}
+        canDeletePermanent={Boolean(props.selectedChapterId)}
         canUpdate={Boolean(props.selectedChapterId)}
         onAdd={() => props.onAdd("chapter")}
         onDelete={() => props.onDelete("chapter")}
+        onDeletePermanent={() => props.onDeletePermanent("chapter")}
         onUpdate={() => props.onUpdate("chapter")}
         title="List Kurikulum"
       >
@@ -581,9 +631,11 @@ function ImportedCurriculumListView(props: {
         <DataPanel
           addLabel="Add Misi"
           canDelete={Boolean(props.selectedQuestId)}
+          canDeletePermanent={Boolean(props.selectedQuestId)}
           canUpdate={Boolean(props.selectedQuestId)}
           onAdd={() => props.onAdd("quest")}
           onDelete={() => props.onDelete("quest")}
+          onDeletePermanent={() => props.onDeletePermanent("quest")}
           onUpdate={() => props.onUpdate("quest")}
           title="List Misi"
         >
@@ -686,19 +738,23 @@ function QuestionsView(props: {
 function DataPanel({
   addLabel,
   canDelete,
+  canDeletePermanent,
   canUpdate,
   children,
   onAdd,
   onDelete,
+  onDeletePermanent,
   onUpdate,
   title,
 }: {
   addLabel: string;
   canDelete: boolean;
+  canDeletePermanent?: boolean;
   canUpdate: boolean;
   children: React.ReactNode;
   onAdd: () => void;
   onDelete: () => void;
+  onDeletePermanent?: () => void;
   onUpdate: () => void;
   title: string;
 }) {
@@ -710,6 +766,18 @@ function DataPanel({
           <ActionButton icon={<Plus size={16} />} label={addLabel} onClick={onAdd} />
           <ActionButton disabled={!canUpdate} icon={<Edit3 size={15} />} label="Update" onClick={onUpdate} />
           <ActionButton danger disabled={!canDelete} icon={<Trash2 size={15} />} label="Delete" onClick={onDelete} />
+          {/* Beda dari "Delete" di atas (arsip, bisa dibatalkan) - ini hapus
+              permanen dari database. Cuma dirender kalau parent-nya kasih
+              onDeletePermanent (saat ini: List Kurikulum & List Misi). */}
+          {onDeletePermanent ? (
+            <ActionButton
+              danger
+              disabled={!canDeletePermanent}
+              icon={<AlertTriangle size={15} />}
+              label="Hapus Permanen"
+              onClick={onDeletePermanent}
+            />
+          ) : null}
         </div>
       </div>
       <div className="hide-scrollbar overflow-x-auto">{children}</div>
