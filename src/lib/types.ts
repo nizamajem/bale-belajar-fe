@@ -573,3 +573,57 @@ export function evidenceRelevanceLabel(relevance: CaseEvidenceRelevance): string
   };
   return map[relevance];
 }
+
+// --- Vocab (kosakata Inggris-Korea harian: notifikasi + widget di app) ---
+
+export type VocabLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+
+export const VOCAB_LEVEL_LABEL: Record<VocabLevel, string> = {
+  BEGINNER: "Pemula",
+  INTERMEDIATE: "Menengah",
+  ADVANCED: "Lanjut",
+};
+
+export type VocabCategory = {
+  id: string;
+  key: string;
+  name: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  _count?: { words: number };
+};
+
+export type VocabWord = {
+  id: string;
+  english: string;
+  korean: string;
+  koreanRomanized?: string | null;
+  exampleSentenceEn?: string | null;
+  exampleSentenceKo?: string | null;
+  level: VocabLevel;
+  isActive: boolean;
+  categoryId: string;
+  category: { id: string; key: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type VocabDisplayLanguage = "EN_TO_KO" | "KO_TO_EN" | "BOTH";
+
+export type VocabSetting = {
+  dailyCount: number;
+  displayLanguage: VocabDisplayLanguage;
+  notificationEnabled: boolean;
+  widgetEnabled: boolean;
+  notificationStartHour: number;
+  notificationEndHour: number;
+  levels: VocabLevel[];
+  categoryKeys: string[];
+};
+
+export type DailyVocab = {
+  date: string;
+  setting: VocabSetting;
+  words: VocabWord[];
+};

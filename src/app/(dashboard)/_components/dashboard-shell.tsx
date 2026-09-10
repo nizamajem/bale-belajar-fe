@@ -7,6 +7,7 @@ import {
   Bell,
   ChevronDown,
   History,
+  Languages,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -22,6 +23,7 @@ const adminNav = [
   { href: "/admin/schools", label: "Sekolah", icon: School },
   { href: "/admin/history", label: "History", icon: History },
   { href: "/admin/curriculum", label: "Kurikulum", icon: SplitSquareVertical },
+  { href: "/admin/vocab", label: "Kosakata Korea", icon: Languages },
   { href: "/admin/settings", label: "Pengaturan", icon: Settings },
 ];
 
