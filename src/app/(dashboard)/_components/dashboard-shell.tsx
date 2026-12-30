@@ -6,6 +6,7 @@ import { useRouter, usePathname } from "next/navigation";
 import {
   Bell,
   ChevronDown,
+  Download,
   History,
   Languages,
   LayoutDashboard,
@@ -24,6 +25,7 @@ const adminNav = [
   { href: "/admin/history", label: "History", icon: History },
   { href: "/admin/curriculum", label: "Kurikulum", icon: SplitSquareVertical },
   { href: "/admin/vocab", label: "Kosakata Korea", icon: Languages },
+  { href: "/admin/app-releases", label: "Rilis Aplikasi", icon: Download },
   { href: "/admin/settings", label: "Pengaturan", icon: Settings },
 ];
 

@@ -77,7 +77,8 @@ export async function apiFetch<T>(
     });
   }
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const multipart = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers: Record<string, string> = multipart ? {} : { "Content-Type": "application/json" };
   if (auth) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -88,7 +89,7 @@ export async function apiFetch<T>(
     res = await fetch(url.toString(), {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: multipart ? body as FormData : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError("Tidak bisa terhubung ke server. Periksa koneksi internet.", 0);
